@@ -1769,3 +1769,11 @@ fn run_should_load_instruction_at_pc_and_exec_it(mut cpu: Cpu) -> Result<()> {
     assert_eq!(0x1422, cpu.state.pc.val);
     Ok(())
 }
+
+#[test]
+fn mmu_accessor_exposes_memory() {
+    let mut cpu = cpu();
+    cpu.write_byte(0x1234, 0xAB).unwrap();
+
+    assert_eq!(0xAB, cpu.mmu().bank[0x1234]);
+}

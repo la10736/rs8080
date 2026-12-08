@@ -557,6 +557,11 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
         self.run_state == CpuState::Stopped
     }
 
+    /// Memoria della CPU (per esempio per leggere la VRAM senza passare dal bus).
+    pub fn mmu(&self) -> &M {
+        &self.mmu
+    }
+
     pub fn get_state(&self) -> State {
         self.state.clone()
     }
