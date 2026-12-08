@@ -45,7 +45,7 @@ impl ToOpcode for Reg {
     }
 }
 
-use ::std::fmt::{Formatter, Display, Result};
+use ::core::fmt::{Formatter, Display, Result};
 
 impl Display for Reg {
     fn fmt(&self, f: &mut Formatter) -> Result {
@@ -291,10 +291,10 @@ pub enum CondFlag {
     M,
 }
 
-impl Display for CondFlag {
-    fn fmt(&self, f: &mut Formatter) -> Result {
+impl CondFlag {
+    fn as_str(&self) -> &'static str {
         use self::CondFlag::*;
-        write!(f, "{}", match *self {
+        match *self {
             NZ => "NZ",
             Z => "Z",
             NC => "NC",
@@ -303,7 +303,13 @@ impl Display for CondFlag {
             PE => "PE",
             P => "P",
             M => "M"
-        })
+        }
+    }
+}
+
+impl Display for CondFlag {
+    fn fmt(&self, f: &mut Formatter) -> Result {
+        write!(f, "{}", self.as_str())
     }
 }
 
@@ -416,9 +422,9 @@ impl Display for Instruction {
             Dcr(r) => write!(fmt, "DCR    {}", r),
             Mvi(reg, data) => write!(fmt, "MVI    {},#0x{:02x}", reg, data),
             Sta(offset) => write!(fmt, "STA    ${:04x}", offset),
-            J(cf, offset) => write!(fmt, "J{:2}    ${:04x}", cf.to_string(), offset),
+            J(cf, offset) => write!(fmt, "J{:2}    ${:04x}", cf.as_str(), offset),
             Jump(offset) => write!(fmt, "JMP    ${:04x}", offset),
-            C(cf, offset) => write!(fmt, "C{:2}    ${:04x}", cf.to_string(), offset),
+            C(cf, offset) => write!(fmt, "C{:2}    ${:04x}", cf.as_str(), offset),
             Lda(addr) => write!(fmt, "LDA    ${:04x}", addr),
             Shld(addr) => write!(fmt, "SHLD   ${:04x}", addr),
             Lhld(addr) => write!(fmt, "LHLD   ${:04x}", addr),

@@ -1,4 +1,4 @@
-use std::fmt::{self, Debug, Formatter};
+use core::fmt::{self, Debug, Formatter};
 
 use {Byte, Address};
 use cpu::Result;
@@ -37,6 +37,7 @@ pub trait Mmu {
 
     fn write_byte(&mut self, address: Address, val: Byte) -> Result<()>;
 
+    #[cfg(feature = "std")]
     fn dump(&self) -> String;
 
     fn replace_byte(&mut self, address: Address, val: Byte) -> Result<Byte> {

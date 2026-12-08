@@ -1,7 +1,10 @@
+#![cfg_attr(not(feature = "std"), no_std)]
+
 #[cfg(test)]
 extern crate rstest;
 #[macro_use]
 extern crate log;
+#[cfg(feature = "std")]
 extern crate core;
 
 pub type Byte = u8;

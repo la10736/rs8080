@@ -1,9 +1,11 @@
-use std::{
-    fmt::{self, Display, Formatter},
+use core::{
     result::Result as StdResult,
-    collections::VecDeque,
     mem::swap
 };
+#[cfg(feature = "std")]
+use core::fmt::{self, Display, Formatter};
+#[cfg(feature = "std")]
+use std::collections::VecDeque;
 
 use super::{
     Address, Byte,
@@ -12,7 +14,7 @@ use super::{
           BytePair, RegPair, RegPairValue, CondFlag, IrqAddr
     },
     registers::*,
-    disassemble::{opcode, OpcodeError},
+    disassemble::opcode,
     io_bus::{OutputBus, InputBus},
     mmu::*,
     flags::*,
@@ -24,6 +26,12 @@ use super::{
 mod test;
 
 pub type Result<V> = StdResult<V, CpuError>;
+
+/// Dettaglio di `CpuError::InvalidCode`: messaggio con `std`, opcode (se noto) senza.
+#[cfg(feature = "std")]
+pub type InvalidCodeInfo = String;
+#[cfg(not(feature = "std"))]
+pub type InvalidCodeInfo = Option<Byte>;
 pub type Periods = u16;
 pub const DUMP_MEMORY_COLUMNS: usize = 32;
 
@@ -116,14 +124,17 @@ impl State {
     }
 }
 
+#[cfg(feature = "std")]
 fn str_bytes(data: &[Byte]) -> String {
     data.iter().map(|v| format!("{:02x}", v)).collect::<Vec<_>>().join(" ")
 }
 
+#[cfg(feature = "std")]
 fn str_memory_row(data: &[Byte], address: usize) -> String {
     format!("0x{:04x} {}", address, str_bytes(data))
 }
 
+#[cfg(feature = "std")]
 pub fn str_memory(data: &[Byte], offset: usize, columns: usize) -> String {
     data.chunks(columns)
         .into_iter()
@@ -141,6 +152,7 @@ impl Mmu for PlainMemory {
         Ok(())
     }
 
+    #[cfg(feature = "std")]
     fn dump(&self) -> String {
         str_memory(&self.bank, 0x0, DUMP_MEMORY_COLUMNS)
     }
@@ -189,12 +201,14 @@ impl Into<Instruction> for IrqCmd {
 
 pub const DEFAULT_HISTORY_SIZE: usize = 128;
 
+#[cfg(feature = "std")]
 #[derive(Clone)]
 struct OpCodesHistory {
     buffer: VecDeque<(Address, State, Instruction)>,
     size: usize,
 }
 
+#[cfg(feature = "std")]
 impl OpCodesHistory {
     pub fn new(size: usize) -> Self {
         OpCodesHistory {
@@ -213,6 +227,7 @@ impl OpCodesHistory {
     }
 }
 
+#[cfg(feature = "std")]
 impl Display for OpCodesHistory {
     fn fmt(&self, f: &mut Formatter) -> fmt::Result {
         for (pos, (pc, state, op)) in self.buffer.iter().rev().enumerate() {
@@ -222,6 +237,7 @@ impl Display for OpCodesHistory {
     }
 }
 
+#[cfg(feature = "std")]
 impl Default for OpCodesHistory {
     fn default() -> Self {
         Self::new(DEFAULT_HISTORY_SIZE)
@@ -233,6 +249,7 @@ pub struct Cpu<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> {
     state: State,
     run_state: CpuState,
 
+    #[cfg(feature = "std")]
     op_code_history: OpCodesHistory,
 
     interrupt_enabled: bool,
@@ -255,6 +272,7 @@ Default for Cpu<M, O, I, H>
     fn default() -> Self {
         Cpu {
             interrupt_enabled: true,
+            #[cfg(feature = "std")]
             op_code_history: Default::default(),
             mmu: Default::default(),
             output: Default::default(),
@@ -268,7 +286,7 @@ Default for Cpu<M, O, I, H>
 
 #[derive(Debug, PartialEq)]
 pub enum CpuError {
-    InvalidCode(String),
+    InvalidCode(InvalidCodeInfo),
     Memory(MemoryError),
     NotRunning,
     NoCode,
@@ -283,8 +301,9 @@ impl CpuError {
     }
 }
 
-impl From<OpcodeError> for CpuError {
-    fn from(op: OpcodeError) -> Self {
+#[cfg(feature = "std")]
+impl From<::disassemble::OpcodeError> for CpuError {
+    fn from(op: ::disassemble::OpcodeError) -> Self {
         CpuError::InvalidCode(op.into())
     }
 }
@@ -295,6 +314,7 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
         Cpu {
             state: Default::default(),
             run_state: Default::default(),
+            #[cfg(feature = "std")]
             op_code_history: Default::default(),
             interrupt_enabled: true,
             mmu,
@@ -309,7 +329,10 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
         let pc = self.pc();
         let op = opcode(self)?;
         debug!("State: {:?} | Exec: {}", self.state, op);
+        #[cfg(feature = "std")]
         self.op_code_history.store(pc, self.state.clone(), op);
+        #[cfg(not(feature = "std"))]
+        let _ = pc;
         let r = self.exec(op)?;
         Ok(r)
     }
@@ -498,7 +521,13 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
                 Ok(self.halt())
             }
             Stax(_) | Ldax(_) | Rim | Sim =>
-                Err(CpuError::InvalidCode(format!("Instruction {:?} should not exist!", instruction)))
+                {
+                    #[cfg(feature = "std")]
+                    let info = format!("Instruction {:?} should not exist!", instruction);
+                    #[cfg(not(feature = "std"))]
+                    let info = None;
+                    Err(CpuError::InvalidCode(info))
+                }
         }
     }
 
@@ -534,6 +563,7 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
 }
 
 /// Dump interface
+#[cfg(feature = "std")]
 impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Cpu<M, O, I, H> {
     pub fn dump_state(&self) -> String {
         format!("{:?}", self.state)
@@ -1219,6 +1249,7 @@ impl<M: Mmu, O: OutputBus, I: InputBus, H: CallHook> Mmu for Cpu<M, O, I, H> {
         self.mmu.write_byte(address, val)
     }
 
+    #[cfg(feature = "std")]
     fn dump(&self) -> String {
         self.mmu.dump()
     }

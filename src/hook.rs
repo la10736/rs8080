@@ -1,7 +1,5 @@
-use std::{
-    ops::Deref,
-    rc::Rc
-};
+#[cfg(feature = "std")]
+use std::{ops::Deref, rc::Rc};
 
 use cpu::{State, Result};
 use Address;
@@ -40,6 +38,7 @@ impl CallHook for NoneHook {
     }
 }
 
+#[cfg(feature = "std")]
 impl <C: CallHook> CallHook for Rc<C> {
     fn handle<M: Mmu>(&self, address: u16, state: &State, mmu: &M) -> Option<Result<()>> {
         self.deref().handle(address, state, mmu)

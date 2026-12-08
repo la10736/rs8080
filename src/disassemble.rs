@@ -11,10 +11,12 @@ use cpu::CpuError;
 
 trait It : Iterator<Item=Result<Byte, CpuError>> {}
 
+#[cfg(feature = "std")]
 struct CodeIterator<I: Iterator<Item=Result<Byte, CpuError>>> {
     code_iterator: I
 }
 
+#[cfg(feature = "std")]
 impl<I: Iterator<Item=Result<Byte, CpuError>>> CodeIterator<I> {
     fn new(data: I) -> CodeIterator<I> {
         CodeIterator {
@@ -23,15 +25,18 @@ impl<I: Iterator<Item=Result<Byte, CpuError>>> CodeIterator<I> {
     }
 }
 
+#[cfg(feature = "std")]
 #[derive(Debug, Eq, PartialEq)]
 pub struct OpcodeError(String);
 
+#[cfg(feature = "std")]
 impl Into<String> for OpcodeError {
     fn into(self) -> String {
         self.0
     }
 }
 
+#[cfg(feature = "std")]
 pub fn disassemble<C: AsRef<[u8]>>(codes: C) -> Result<Vec<Instruction>, CpuError> {
     CodeIterator::new(
         codes.as_ref().iter().cloned().map(|d| Ok(d))
@@ -108,7 +113,10 @@ pub fn opcode(it: &mut impl Iterator<Item=Result<Byte, CpuError>>) -> Result<Ins
         0xfb => Ei,
         0xfe => Cpi(u8_data(it)?),
         c => {
+            #[cfg(feature = "std")]
             return Err(CpuError::InvalidCode(format!("0x{:02x} Is not valid opcode!", c)));
+            #[cfg(not(feature = "std"))]
+            return Err(CpuError::InvalidCode(Some(c)));
         }
     }
     )
@@ -126,6 +134,7 @@ fn u8_data(it: &mut impl Iterator<Item=Result<Byte, CpuError>>) -> Result<Byte, 
     next_code(it).map(|v| v.into())
 }
 
+#[cfg(feature = "std")]
 impl<I: Iterator<Item=Result<Byte, CpuError>>> Iterator for CodeIterator<I> {
     type Item = Result<Instruction, CpuError>;
 

@@ -1,4 +1,4 @@
-use std::fmt::{Debug, Formatter, Error};
+use core::fmt::{Debug, Formatter, Error};
 
 use Byte;
 use Address;
@@ -54,31 +54,31 @@ impl RegByte {
     }
 }
 
-impl ::std::ops::AddAssign<Byte> for RegByte {
+impl ::core::ops::AddAssign<Byte> for RegByte {
     fn add_assign(&mut self, rhs: Byte) {
         *self = *self + rhs;
     }
 }
 
-impl ::std::ops::SubAssign<Byte> for RegByte {
+impl ::core::ops::SubAssign<Byte> for RegByte {
     fn sub_assign(&mut self, rhs: u8) {
         *self = *self - rhs;
     }
 }
 
-impl ::std::ops::Add<Byte> for RegByte {
+impl ::core::ops::Add<Byte> for RegByte {
     type Output = RegByte;
 
-    fn add(self, rhs: Byte) -> <Self as ::std::ops::Add<Byte>>::Output {
+    fn add(self, rhs: Byte) -> <Self as ::core::ops::Add<Byte>>::Output {
         let (val, _) = self.val.overflowing_add(rhs);
         RegByte { val }
     }
 }
 
-impl ::std::ops::Sub<Byte> for RegByte {
+impl ::core::ops::Sub<Byte> for RegByte {
     type Output = RegByte;
 
-    fn sub(self, rhs: Byte) -> <Self as ::std::ops::Sub<Byte>>::Output {
+    fn sub(self, rhs: Byte) -> <Self as ::core::ops::Sub<Byte>>::Output {
         let (val, _) = self.val.overflowing_sub(rhs);
         RegByte { val }
     }

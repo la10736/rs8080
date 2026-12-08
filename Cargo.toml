@@ -10,8 +10,21 @@ debug = true
 members = ["space_invaders"]
 
 
+[features]
+default = ["std"]
+# Storico delle istruzioni, dump testuali, disassembler e binari: richiedono std.
+std = []
+
 [dependencies]
 log = "*"
+
+[[bin]]
+name = "cpudiag"
+required-features = ["std"]
+
+[[bin]]
+name = "disassemble"
+required-features = ["std"]
 
 [dev-dependencies]
 rstest = "0.5"
