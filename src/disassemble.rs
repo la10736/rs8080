@@ -9,7 +9,6 @@ use super::{
 };
 use cpu::CpuError;
 
-trait It : Iterator<Item=Result<Byte, CpuError>> {}
 
 #[cfg(feature = "std")]
 struct CodeIterator<I: Iterator<Item=Result<Byte, CpuError>>> {
